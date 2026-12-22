@@ -1,66 +1,60 @@
 # Lotus — Operasional Toko
 
+Aplikasi operasional Toko Bahan Kue Lotus (Palembang). Sesuai DFD fisik dan ERD, seluruh aplikasi berjalan dengan **HTML/PHP** dan data disimpan di **MySQL**. Tidak ada Node.js, tidak ada JavaScript, dan tidak ada berkas JSON sebagai penyimpan data: formulir HTML dikirim ke PHP, PHP membaca/menulis MySQL, lalu hasilnya ditampilkan sebagai halaman HTML.
+
 ```
 Lotus-Project/
-├── frontend/
-│   ├── index.html      # struktur halaman
-│   ├── css/style.css   # seluruh gaya
-│   └── js/
-│       ├── app.js      # logika aplikasi (tidak diubah)
-│       └── sync.js     # mengirim perubahan data ke backend
-├── backend/server.js   # server Node.js (tanpa dependensi)
-└── database/           # database berbasis file JSON
+├── frontend/css/            # style.css (gaya dasar), ui.css (tampilan, ikon), web.css (tambahan halaman)
+├── php/                     # HTML/PHP: setiap halaman dibuat di server, tanpa JavaScript
+│   ├── router.php           # pintu masuk: memilih halaman, memeriksa login dan hak akses
+│   ├── halaman.php          # halaman HTML tiap sub proses (1.1 Login, 1.2 Akun, 2.1 Produk, 2.2 Supplier, 3.1-3.7 Operasional, 4.1 Laporan)
+│   ├── aksi.php             # proses bisnis dan query MySQL tiap sub proses
+│   ├── web.php              # tampilan bersama: tata letak, tabel, formulir, pesan, token CSRF
+│   ├── lib.php              # koneksi MySQL (PDO), pembuatan ID, sesi login, pembatas login
+│   ├── init.php             # membuat basis data dan tabel, memindahkan data lama, akun awal, produk contoh
+│   ├── setel_akun.php       # (opsional) menyetel akun awal pada database yang sudah berisi: npm run akun
+│   ├── scrypt.php           # memeriksa kata sandi lama (scrypt) dari versi sebelumnya
+│   └── config.php           # pengaturan (koneksi MySQL, akun awal)
+└── database/                # skrip SQL (sesuai ERD)
+    ├── akun_pengguna.sql    # DS 1
+    ├── produk.sql           # DS 2
+    ├── supplier.sql         # DS 3
+    ├── operasional.sql      # persediaan (DS 4), restok, detail_restok, repack, penjualan, detail_penjualan (DS 5), retur (DS 6), barang_rusak (DS 7), pengeluaran_operasional (DS 8), barang_kadaluwarsa (DS 9)
+    └── data_awal.sql        # produk contoh untuk instalasi baru
 ```
 
-Jalankan: `npm start` (atau `node backend/server.js`), lalu buka http://localhost:3000
+## Cara menjalankan
 
----
+1. Pasang **PHP 8 (CLI)** dengan ekstensi `pdo_mysql`, dan **MySQL** (mis. XAMPP atau MySQL Installer). Pastikan perintah `php` dapat dipanggil dari terminal dan MySQL berjalan.
+2. Dari folder proyek (bukan dari folder `frontend`), jalankan `npm start` (atau `npm run dev`). Perintah ini menjalankan `php php/init.php` (membuat tabel dan akun awal) lalu `php -S localhost:3000`.
+   Tanpa npm: `php php/init.php` lalu `php -S localhost:3000 -t frontend php/router.php`.
+3. Buka http://localhost:3000
 
-## Penjelasan isi folder
+Pengaturan lewat variabel lingkungan: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (bawaan: `127.0.0.1`, `3306`, `root`, kosong, `toko_lotus`).
 
-Anggap aplikasi ini seperti toko dengan tiga bagian: **etalase** (yang dilihat pengguna), **kasir di belakang** (yang mengurus data), dan **buku catatan** (tempat semua data disimpan).
+## Akun awal
 
-### `frontend/` — etalase (tampilan yang dilihat di browser)
+Dibuat otomatis bila tabel akun masih kosong: `fheysia` (Pemilik Toko) dan `natalia` (Kasir), kata sandi awal `12345`. **Ganti segera** lewat menu Kelola Akun. Kata sandi awal dapat diatur dengan `LOTUS_PASS_PEMILIK` dan `LOTUS_PASS_KASIR` sebelum menjalankan `init.php`. Untuk database yang sudah berisi: `npm run akun`.
 
-| File | Fungsinya |
-|---|---|
-| `index.html` | Kerangka halaman: menu samping (sidebar), bilah atas (navbar), dan area isi. Isi tiap halaman diisi otomatis oleh `app.js`. |
-| `css/style.css` | Semua urusan tampilan: warna, ukuran huruf, jarak, kartu, tabel, tombol. Mau mengubah penampilan? Cukup file ini. |
-| `js/app.js` | "Otak" aplikasi. Menampilkan tiap halaman, menangani klik tombol, menghitung keranjang kasir, dan **mengurangi stok otomatis saat barang terjual**. |
-| `js/sync.js` | "Petugas pencatat". Tiap 1 detik ia memeriksa apakah ada data yang berubah, lalu mengirimnya ke backend agar tersimpan. |
+## Hak akses
 
-### `backend/` — kasir di belakang
+| Proses | Kasir | Pemilik Toko |
+|---|---|---|
+| 1.1 Login, 3.1 Penjualan, 3.2 cek persediaan, 3.7 ajukan pengeluaran | ya | ya |
+| 1.2 Akun, 2.1 Produk, 2.2 Supplier, restok, 3.3 Repack, 3.4 Barang rusak, 3.5 Kadaluwarsa, 3.6 Retur, keputusan pengeluaran, 4.1 Laporan | tidak | ya |
 
-| File | Fungsinya |
-|---|---|
-| `server.js` | Server kecil yang jalan di komputer kamu. Tugasnya ada tiga: menyajikan halaman ke browser, memberikan data terakhir saat halaman dibuka, dan menyimpan perubahan ke folder `database/`. Tidak perlu `npm install` karena tidak memakai library tambahan. |
+## Data (MySQL, sesuai ERD)
 
-### `database/` — buku catatan (semua data toko)
+13 entitas ERD: `akun_pengguna`, `produk`, `supplier`, `persediaan`, `restok`, `detail_restok`, `repack`, `penjualan`, `detail_penjualan`, `retur`, `barang_rusak`, `barang_kadaluwarsa`, `pengeluaran_operasional`.
 
-Semua data disimpan sebagai file teks biasa (`.json`) yang bisa dibuka dengan editor. Isinya:
+Semua ID berupa teks berformat kode (`varchar(20)`; akun `varchar(12)`): `AKN0001`, `PRD0001`, `SUP0001`, `PSD0001` (persediaan per batch), `RST0001`, `DRS0001`, `PNJ0001`, `DPJ0001`, `RPK0001`, `RSK0001`, `KDL0001`, `RTR0001`, `PGL0001`.
 
-| File | Isinya |
-|---|---|
-| `products.json` | Daftar produk: nama, kategori, harga beli, harga jual, stok, batas stok minimum, tanggal kedaluwarsa, dan status. |
-| `stockLog.json` | Riwayat setiap pergerakan stok: penjualan, retur, repack, koreksi, atau stok masuk, lengkap dengan waktu dan petugasnya. |
-| `salesLog.json` | Catatan transaksi penjualan: nomor transaksi, jam, kasir, total, dan metode bayar. |
-| `expenses.json` | Pengajuan pengeluaran operasional beserta statusnya (menunggu, disetujui, ditolak). |
-| `returns.json` | Catatan retur dan produk yang mendekati kedaluwarsa. |
-| `state.json` | Angka penghitung: penjualan hari ini, jumlah transaksi, nomor transaksi berikutnya, dan aktivitas terbaru. |
+Alur singkat penjualan: kasir memasukkan keranjang, server memeriksa stok per batch (batch yang paling cepat kadaluwarsa dijual lebih dulu, batch `DalamRetur` tidak dijual), mencatat `penjualan` dan `detail_penjualan`, lalu mengurangi `persediaan`.
 
-> **Jangan hapus atau ubah manual file di `database/` saat server sedang berjalan**, karena server menimpa file-file ini setiap ada perubahan dari aplikasi. Kalau perlu mengubahnya, matikan server dulu.
+Pengambilan stok yang melibatkan beberapa tabel dilakukan dalam satu transaksi database, sehingga bila satu langkah gagal, tidak ada data yang setengah tersimpan.
 
-### Alur singkat: apa yang terjadi saat barang terjual?
+## Pembaruan dari versi lama
 
-1. Kasir memilih produk, lalu menekan **Lanjut ke Pembayaran** dan menyelesaikan pembayaran.
-2. `app.js` langsung **mengurangi stok** produk tersebut dan menambah catatan di riwayat stok.
-3. Tampilan Pemilik Toko ikut berubah: kalau stok menyentuh batas minimum, produk muncul sebagai **Stok menipis** (atau **Habis** jika 0) di dashboard, Data Produk, dan angka merah di menu Persediaan & Stok.
-4. Sekitar 1 detik kemudian `sync.js` mengirim perubahan ke `server.js`, dan `server.js` menuliskannya ke file di `database/`. Saat halaman dibuka lagi, data terakhir tetap ada.
+Saat `php php/init.php` dijalankan pada database lama (ID angka dan nama kolom lama), data dipindahkan otomatis ke skema ERD (akun, produk, supplier, batch, restok, penjualan, retur, dan seterusnya). Sesi login lama dihapus sehingga semua pengguna perlu login ulang. Akun lama dengan hash scrypt tetap bisa login, lalu hash-nya diganti ke bcrypt.
 
-### Cara menjalankan
-
-```
-npm start
-```
-
-Lalu buka http://localhost:3000. Untuk berpindah antara tampilan **Pemilik Toko** dan **Kasir**, gunakan pilihan "Mode tampilan" di bagian atas halaman.
+Berkas JSON data toko dan log audit dari versi lama sudah tidak dipakai lagi. Satu-satunya penyimpan data adalah MySQL. Sesi login memakai sesi bawaan PHP (berkas sementara di folder temp sistem, bukan di folder proyek) dan diperiksa terhadap tabel `akun_pengguna` pada setiap permintaan, sehingga akun yang dinonaktifkan atau diubah kata sandinya langsung kehilangan sesi.

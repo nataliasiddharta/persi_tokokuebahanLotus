@@ -1,0 +1,15 @@
+/* Tambahan untuk halaman server-rendered (tanpa JavaScript) */
+a.nav-item { text-decoration: none; }
+.logout-form { margin: 10px 0 0; }
+.inline-form { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.inline-form input:not([type=hidden]) { min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.qty { width: 64px; }
+.flash { margin-bottom: 16px; align-items: center; }
+.flash.sukses { border-color: #cfe6d6; background: #f1faf3; color: #1f6b3d; }
+.pay { margin-top: 14px; }
+.grid.section-grid + .card, .card + .card, .toolbar + .card, .grid.stats + .card { margin-top: 18px; }
+.notice + .page-heading, .notice.warn { margin-bottom: 16px; }
+.toolbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.toolbar input[type=date] { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; }
+.product-meta { display: block; color: var(--muted); font-size: 11px; }
+@media print { .sidebar, .topbar, .heading-actions, .no-print { display: none !important; } }
